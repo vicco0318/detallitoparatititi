@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Buenos días</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1: #fff5f8;
+      --bg2: #f3e8ff;
+      --accent: #d66a9d;
+      --muted: #6b6172;
+      --card: rgba(255,255,255,0.85);
+      --glass: rgba(255,255,255,0.6);
+    }
+    html,body{height:100%;margin:0;font-family: 'Playfair Display', serif;color:var(--muted)}
+    body{
+      background: linear-gradient(135deg,var(--bg1),var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:24px;
+      overflow:hidden;
+    }
+
+    .stage{width:100%;max-width:920px;background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.85));box-shadow:0 10px 40px rgba(107,97,114,0.12);border-radius:20px;padding:28px;position:relative;overflow:hidden}
+
+    .hero{display:flex;gap:24px;align-items:center}
+    .intro{flex:1}
+    .title{font-size:28px;margin:0;color:#3b2b33}
+    .subtitle{margin:6px 0 0;font-family:'Dancing Script',cursive;font-size:20px;color:var(--accent)}
+
+    .enter-btn{background:linear-gradient(90deg,#ffb3d6,#d3b0ff);border:none;padding:10px 18px;border-radius:999px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(214,106,157,0.18)}
+
+    .hearts{pointer-events:none;position:absolute;inset:0;overflow:hidden}
+    .heart{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);border-radius:4px;background:var(--accent);opacity:0.9}
+    .heart:before,.heart:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--accent)}
+    .heart:before{top:-11px;left:0}
+    .heart:after{left:11px;top:0}
+
+    .card{margin-top:18px;padding:20px;background:var(--card);border-radius:14px;backdrop-filter: blur(6px);}
+
+    .letterbox{font-size:20px;line-height:1.6;color:#3b2b33;min-height:140px}
+    .cursor{display:inline-block;width:6px;height:20px;background:#3b2b33;vertical-align:middle;margin-left:6px;animation:blink 1s steps(2) infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    .phrases{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+    .phrase{flex:1 1 calc(33% - 12px);min-width:180px;background:var(--glass);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.04);transform:translateY(16px);opacity:0;transition:all 500ms ease}
+    .phrase.show{transform:none;opacity:1}
+    .phrase p{margin:0;font-size:15px}
+    .muted{font-size:13px;color:#7b6f79;margin-top:8px}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .signature{font-family:'Dancing Script',cursive;font-size:20px}
+
+    .controls{display:flex;gap:8px}
+    .control-btn{background:none;border:1px solid rgba(59,43,51,0.06);padding:8px 12px;border-radius:10px;cursor:pointer}
+
+    @media (max-width:720px){.phrases{flex-direction:column}.phrase{flex-basis:100%}}
+
+    .note{font-size:12px;color:#8b808d;margin-top:10px}
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="hearts" id="hearts"></div>
+
+    <div class="hero">
+      <div class="intro">
+        <h1 class="title">Tengo algo especial para ti...</h1>
+        <div class="subtitle">Un detalle hecho con cariño</div>
+      </div>
+      <div>
+        <button class="enter-btn" id="enterBtn">Descúbrelo ✨</button>
+      </div>
+    </div>
+
+    <div class="card" id="mainCard" style="display:none">
+      <div class="letterbox" id="letterbox"></div>
+      <div class="phrases" id="phrases"></div>
+
+      <div class="footer">
+        <div>
+          <div class="signature">Te llevo siempre presente,</div>
+          <div class="note">Firma: <strong>Tu nombre</strong></div>
+        </div>
+        <div class="controls">
+          <button class="control-btn" id="playBtn">▶ Música</button>
+          <button class="control-btn" id="nextPhraseBtn">Mostrar frases</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- YouTube player oculto -->
+    <div id="yt-player" style="display:none">
+      <iframe id="ytiframe" width="0" height="0" src="https://www.youtube.com/embed/5qap5aO4i9A?rel=0&modestbranding=1&playsinline=1&autoplay=1&mute=1" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+  </div>
+
+  <script>
+    const mainMessage = `Gracias por compartir tus días conmigo.`;
+    const phrases = [
+      `Hace ya un tiempito eres parte fundamental de mis días.`,
+      `Eres la única fantasmita que quiero a mi lado.`,
+      `He descubierto que las pidañas no solo están en el amazonas.`,
+      `Tus mensajes de Buenos días de verdad hacen más felices mis días.`,
+      `Si un día no te sientes bien, búscame. Intentaré cambiar eso, o al menos acompañarte en ese momento, pero no te cierres.`,
+      `Solo quiero lo mejor para ti (lo mejor para ti soy yo 😏)`,
+      `Soy perfecto 😌 hahaha.`
+    ];
+    const finalPhrase = `Te llevo siempre presente, no lo dudes.`;
+
+    const enterBtn = document.getElementById('enterBtn');
+    const mainCard = document.getElementById('mainCard');
+    const letterbox = document.getElementById('letterbox');
+    const phrasesWrap = document.getElementById('phrases');
+    const heartsWrap = document.getElementById('hearts');
+    const playBtn = document.getElementById('playBtn');
+    const nextPhraseBtn = document.getElementById('nextPhraseBtn');
+    const ytiframe = document.getElementById('ytiframe');
+
+    function typeWriter(text, el, delay=40, cb){
+      el.innerHTML = '';
+      let i=0;
+      const cursor = document.createElement('span'); cursor.className='cursor';
+      function step(){
+        if(i<text.length){
+          el.innerHTML += text.charAt(i);
+          i++;
+          setTimeout(step, delay + Math.random()*20);
+        } else {
+          el.appendChild(cursor);
+          if(cb) cb();
+        }
+      }
+      step();
+    }
+
+    function buildPhrases(){
+      phrasesWrap.innerHTML='';
+      phrases.forEach((t, idx)=>{
+        const d = document.createElement('div'); d.className='phrase';
+        d.innerHTML = `<p>${t}</p><div class='muted'>${idx+1} / ${phrases.length}</div>`;
+        phrasesWrap.appendChild(d);
+      });
+    }
+
+    let revealed = 0;
+    function revealNext(){
+      const items = document.querySelectorAll('.phrase');
+      if(revealed < items.length){
+        items[revealed].classList.add('show');
+        revealed++;
+      } else {
+        const sig = document.querySelector('.signature');
+        sig.textContent = finalPhrase;
+      }
+    }
+
+    function spawnHeart(){
+      const h = document.createElement('div');
+      h.className = 'heart';
+      const size = 14 + Math.random()*28;
+      h.style.width = size+'px'; h.style.height = size+'px';
+      h.style.left = (10 + Math.random()*80) + '%';
+      h.style.top = (80 + Math.random()*20) + '%';
+      heartsWrap.appendChild(h);
+      const dur = 5000 + Math.random()*5000;
+      h.animate([
+        {transform: `translateY(0) scale(1)`, opacity:1},
+        {transform: `translateY(-150px) scale(1.1)`, opacity:0}
+      ],{duration:dur,easing:'ease-out'});
+      setTimeout(()=>{h.remove()}, dur+50);
+    }
+    setInterval(spawnHeart, 900);
+
+    enterBtn.addEventListener('click', ()=>{
+      enterBtn.disabled = true;
+      mainCard.style.display = 'block';
+      typeWriter(mainMessage, letterbox, 40, ()=>{ buildPhrases(); });
+      setTimeout(revealNext, 1400);
+      setTimeout(revealNext, 2200);
+    });
+
+    let musicMuted = true;
+    playBtn.addEventListener('click', ()=>{
+      if(musicMuted){
+        ytiframe.src = ytiframe.src.replace('&mute=1','&mute=0');
+        playBtn.textContent = '🔊 Sonando';
+        musicMuted = false;
+      } else {
+        ytiframe.src = ytiframe.src.replace('&mute=0','&mute=1');
+        playBtn.textContent = '▶ Música';
+        musicMuted = true;
+      }
+    });
+
+    nextPhraseBtn.addEventListener('click', ()=>{revealNext()});
+  </script>
+</body>
+</html>
